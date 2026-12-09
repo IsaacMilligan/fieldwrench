@@ -5,7 +5,7 @@ import { Shell } from "@/components/Shell";
 import { requireSession } from "@/lib/auth";
 import { ensureInvoice, getJobBundle } from "@/lib/db/queries";
 import { formatDate, money } from "@/lib/format";
-import { PAY_METHODS, PAY_LABEL } from "@/lib/status";
+import { PAY_METHODS, PAY_LABEL, payMethodLabel } from "@/lib/status";
 import { InvoiceSheet } from "@/components/InvoiceSheet";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function InvoicePage({
         </div>
         {paid && invoice.paid_method ? (
           <div className="mt-1 text-sm text-muted">
-            {PAY_LABEL[invoice.paid_method]} · {formatDate(invoice.paid_at)}
+            {payMethodLabel(invoice.paid_method)} · {formatDate(invoice.paid_at)}
           </div>
         ) : null}
       </div>
