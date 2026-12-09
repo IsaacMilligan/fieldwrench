@@ -5,7 +5,6 @@ import { getSettings, listCatalogItems, listDiscountPresets, listJobTemplates, l
 import { denverDateISO, formatDate, money } from "@/lib/format";
 import { WEEKDAY_NAMES } from "@/lib/schedule";
 import { BookableServicesPanel } from "./BookableServicesPanel";
-import { SquareSettingsPanel } from "./SquareSettingsPanel";
 import { LeadHoursField } from "./LeadHoursField";
 import { ThemeToggle } from "./ThemeToggle";
 import { ReceiptScanForm } from "./ReceiptScanForm";
@@ -193,7 +192,6 @@ export default async function MorePage({
           <button className="tap mt-4" type="submit">Save settings</button>
         </form>
         <BookableServicesPanel services={bookable} error={settingsErr} />
-        <SquareSettingsPanel note={s.square_note || "Ascent Auto Care — driveway service"} />
         <section className="panel mt-6">
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold uppercase tracking-widest">
             Job templates

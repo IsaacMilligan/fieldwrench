@@ -16,9 +16,6 @@ const LINE_OPS = new Set([
   "upload_photo",
   "delete_photo",
   "set_photo_kind",
-  "send_square_invoice",
-  "send_square_estimate",
-  "refresh_square",
 ]);
 
 export function KeepJobScroll({ children }: { children: ReactNode }) {

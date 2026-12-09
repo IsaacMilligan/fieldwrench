@@ -27,7 +27,7 @@ export const STATUS_TONE: Record<JobStatus, "amber" | "green" | "red" | "steel">
     cancelled: "steel",
   };
 
-export const PAY_METHODS = ["cash", "zelle", "venmo", "card", "check", "square"] as const;
+export const PAY_METHODS = ["cash", "zelle", "venmo", "card", "check"] as const;
 export type PayMethod = (typeof PAY_METHODS)[number];
 
 export const PAY_LABEL: Record<PayMethod, string> = {
@@ -36,5 +36,12 @@ export const PAY_LABEL: Record<PayMethod, string> = {
   venmo: "Venmo",
   card: "Card",
   check: "Check",
-  square: "Square",
 };
+
+/** Label for a stored paid_method, including values no longer offered in the picker. */
+export function payMethodLabel(method: string | null | undefined): string {
+  if (!method) return "";
+  const known = (PAY_LABEL as Record<string, string>)[method];
+  if (known) return known;
+  return method.charAt(0).toUpperCase() + method.slice(1);
+}
