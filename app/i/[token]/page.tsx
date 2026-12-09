@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { Mark } from "@/components/Mark";
 import { InvoiceSheet } from "@/components/InvoiceSheet";
+import { CustomerResponseForm } from "@/components/CustomerResponseForm";
+import { InvoiceAnswerBanner } from "@/components/InvoiceAnswer";
 import { getInvoiceByToken } from "@/lib/db/queries";
 import { formatDate, money } from "@/lib/format";
 import { payMethodLabel } from "@/lib/status";
@@ -22,8 +24,9 @@ export default async function PublicInvoice({
   if (!data?.bundle) notFound();
   const { invoice, bundle, settings } = data;
   const paid = invoice.status === "paid";
+  const answered = invoice.customer_response === "accept" || invoice.customer_response === "decline";
   return (
-    <div className="mx-auto min-h-dvh max-w-lg px-4 py-8">
+    <div className="mx-auto min-h-dvh max-w-lg px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
       <Mark />
       <div className={`panel mt-6 ${paid ? "" : ""}`} style={{ borderWidth: 2, borderColor: paid ? "var(--green)" : "var(--red)" }}>
         <div className={`num text-5xl ${paid ? "text-green" : "text-red"}`}>{paid ? "PAID" : "UNPAID"}</div>
@@ -36,6 +39,14 @@ export default async function PublicInvoice({
           <p className="mt-2 text-sm text-muted">Pay the mechanic directly. This link is a receipt, not a checkout.</p>
         )}
       </div>
+      {answered ? (
+        <div className="mt-4">
+          <InvoiceAnswerBanner response={invoice.customer_response} at={invoice.customer_response_at} />
+          <p className="mt-2 text-sm text-muted">This can’t be changed.</p>
+        </div>
+      ) : (
+        <CustomerResponseForm token={token} />
+      )}
       <div className="mt-4">
         <InvoiceSheet bundle={bundle} invoice={invoice} shop={settings.shop_name} />
       </div>

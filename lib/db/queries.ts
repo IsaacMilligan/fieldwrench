@@ -118,6 +118,8 @@ export type PartLine = {
   price_cents: number;
 };
 
+export type InvoiceResponse = "accept" | "decline";
+
 export type Invoice = {
   id: string;
   job_id: string;
@@ -125,8 +127,16 @@ export type Invoice = {
   status: "paid" | "unpaid";
   paid_method: PayMethod | null;
   paid_at: string | null;
+  /** Customer answer on the public share link. Null until they accept or decline. */
+  customer_response: InvoiceResponse | null;
+  customer_response_at: string | null;
   created_at?: string;
 };
+
+export function parseInvoiceResponse(raw: unknown): InvoiceResponse | null {
+  const v = String(raw ?? "").trim();
+  return v === "accept" || v === "decline" ? v : null;
+}
 
 export type Settings = {
   shop_name: string;
@@ -268,9 +278,9 @@ async function shopId(): Promise<string> {
   return bookingShopId();
 }
 
-export async function getSettings(): Promise<Settings> {
+export async function getSettings(shopOverride?: string): Promise<Settings> {
   const sql = await db();
-  const sid = await shopId().catch(() => bookingShopId());
+  const sid = shopOverride || (await shopId().catch(() => bookingShopId()));
   const [s] = await sql<
     (Settings & {
       parts_tax_rate?: number;
@@ -358,9 +368,9 @@ export async function listDiscountPresets() {
   return rows.map((r) => mapDiscount(r as Record<string, unknown>));
 }
 
-export async function listCatalogItems(): Promise<CatalogItem[]> {
+export async function listCatalogItems(shopOverride?: string): Promise<CatalogItem[]> {
   const sql = await db();
-  const sid = await shopId();
+  const sid = shopOverride || (await shopId());
   const [n] = await sql<{ n: number }[]>`SELECT COUNT(*)::int AS n FROM catalog_items WHERE shop_id = ${sid}`;
   if (!n?.n) {
     for (const item of DEFAULT_CATALOG) {
@@ -1113,9 +1123,9 @@ export async function getShopOilDefault(q: {
 
 export const getVerifiedOilSpec = getShopOilDefault;
 
-export async function getJobBundle(jobId: string) {
+export async function getJobBundle(jobId: string, shopOverride?: string) {
   const sql = await db();
-  const sid = await shopId();
+  const sid = shopOverride || (await shopId());
   const [job] = await sql<Job[]>`SELECT * FROM jobs WHERE id = ${jobId} AND shop_id = ${sid}`;
   if (!job) return null;
   const [customer] = job.customer_id
@@ -1159,7 +1169,7 @@ export async function getJobBundle(jobId: string) {
         }
       : null;
   const partRaw0 = await sql`SELECT * FROM part_lines WHERE job_id = ${jobId}`;
-  const catalog = await listCatalogItems().catch(() => [] as CatalogItem[]);
+  const catalog = await listCatalogItems(sid).catch(() => [] as CatalogItem[]);
   for (const p of partRaw0) {
     const row = p as Record<string, unknown>;
     const desc = String(row.description ?? "");
@@ -1186,7 +1196,7 @@ export async function getJobBundle(jobId: string) {
   `;
   const discountRows = await sql`SELECT * FROM job_discounts WHERE job_id = ${jobId} ORDER BY name`;
   const discounts = discountRows.map((r) => mapDiscount(r as Record<string, unknown>));
-  const settings = await getSettings().catch(() => ({ parts_tax_rate: 0 }));
+  const settings = await getSettings(sid).catch(() => ({ parts_tax_rate: 0 }));
   const profit = profitFor({
     labor,
     parts,
@@ -1208,6 +1218,8 @@ export async function ensureInvoice(jobId: string): Promise<Invoice> {
     status: "unpaid",
     paid_method: null,
     paid_at: null,
+    customer_response: null,
+    customer_response_at: null,
   };
   await sql`INSERT INTO invoices (id, job_id, token, status) VALUES (${inv.id}, ${inv.job_id}, ${inv.token}, 'unpaid')`;
   return inv;
@@ -1217,9 +1229,41 @@ export async function getInvoiceByToken(token: string) {
   const sql = await db();
   const [inv] = await sql<Invoice[]>`SELECT * FROM invoices WHERE token = ${token}`;
   if (!inv) return null;
-  const bundle = await getJobBundle(inv.job_id);
-  const settings = await getSettings();
+  // The share token is the credential. Load that job's shop, not the visitor's session shop,
+  // so a logged-out customer can open a demo (or live) link.
+  const [owner] = await sql<{ shop_id: string }[]>`SELECT shop_id FROM jobs WHERE id = ${inv.job_id}`;
+  const shop = owner?.shop_id;
+  const bundle = shop ? await getJobBundle(inv.job_id, shop) : null;
+  const settings = await getSettings(shop);
   return { invoice: inv, bundle, settings };
+}
+
+export type InvoiceResponseResult =
+  | { ok: true; response: InvoiceResponse; at: string }
+  | { ok: false; reason: "invalid" | "missing" | "locked" };
+
+/**
+ * Record accept/decline once. A second submit does not overwrite:
+ * `UPDATE ... WHERE customer_response IS NULL` is a single atomic statement.
+ * Returns only the answer, never the rest of the invoice.
+ */
+export async function submitInvoiceResponse(token: string, raw: unknown): Promise<InvoiceResponseResult> {
+  const response = parseInvoiceResponse(raw);
+  if (!response) return { ok: false, reason: "invalid" };
+  const t = String(token ?? "").trim();
+  if (!t || t.length > 200) return { ok: false, reason: "missing" };
+  const sql = await db();
+  const saved = await sql<{ customer_response: InvoiceResponse; customer_response_at: string }[]>`
+    UPDATE invoices
+    SET customer_response = ${response}, customer_response_at = NOW()
+    WHERE token = ${t} AND customer_response IS NULL
+    RETURNING customer_response, customer_response_at
+  `;
+  const row = saved[0];
+  if (row) return { ok: true, response: row.customer_response, at: String(row.customer_response_at) };
+  const [exists] = await sql<{ n: number }[]>`SELECT 1 AS n FROM invoices WHERE token = ${t}`;
+  if (!exists) return { ok: false, reason: "missing" };
+  return { ok: false, reason: "locked" };
 }
 
 export async function listReceipts() {
