@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Mark } from "@/components/Mark";
 import { InvoiceSheet } from "@/components/InvoiceSheet";
 import { CustomerResponseForm } from "@/components/CustomerResponseForm";
-import { InvoiceAnswerBanner } from "@/components/InvoiceAnswer";
+import { answerStatusLine } from "@/components/InvoiceAnswer";
 import { getInvoiceByToken } from "@/lib/db/queries";
 import { formatDate, money } from "@/lib/format";
 import { payMethodLabel } from "@/lib/status";
@@ -24,7 +24,7 @@ export default async function PublicInvoice({
   if (!data?.bundle) notFound();
   const { invoice, bundle, settings } = data;
   const paid = invoice.status === "paid";
-  const answered = invoice.customer_response === "accept" || invoice.customer_response === "decline";
+  const statusLine = answerStatusLine(invoice.customer_response, invoice.customer_response_at);
   return (
     <div className="mx-auto min-h-dvh max-w-lg px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
       <Mark />
@@ -39,10 +39,12 @@ export default async function PublicInvoice({
           <p className="mt-2 text-sm text-muted">Pay the mechanic directly. This link is a receipt, not a checkout.</p>
         )}
       </div>
-      {answered ? (
+      {paid ? (
+        statusLine ? <p className="mt-4 text-base font-bold">{statusLine}</p> : null
+      ) : statusLine ? (
         <div className="mt-4">
-          <InvoiceAnswerBanner response={invoice.customer_response} at={invoice.customer_response_at} />
-          <p className="mt-2 text-sm text-muted">This can’t be changed.</p>
+          <p className="text-xl font-extrabold">Thanks, we got your answer.</p>
+          <p className="mt-1 text-base font-bold">{statusLine}</p>
         </div>
       ) : (
         <CustomerResponseForm token={token} />

@@ -10,7 +10,8 @@ export function CustomerResponseForm({ token }: { token: string }) {
   if (!choice) {
     return (
       <div className="mt-4 space-y-3">
-        <p className="text-sm font-bold text-muted">Accept or decline this estimate.</p>
+        <h2 className="text-xl font-extrabold">Approve this work?</h2>
+        <p className="text-sm text-muted">Let us know if you approve this work and price.</p>
         <button className="tap tap-green touch-manipulation" type="button" onClick={() => setChoice("accept")}>
           Accept
         </button>
@@ -30,7 +31,7 @@ export function CustomerResponseForm({ token }: { token: string }) {
       onSubmit={() => setSending(true)}
     >
       <input type="hidden" name="response" value={choice} />
-      <p className="text-xl font-extrabold">{accept ? "Accept this estimate?" : "Decline this estimate?"}</p>
+      <p className="text-xl font-extrabold">{accept ? "Accept this work?" : "Decline this work?"}</p>
       <p className="text-sm text-muted">You can’t change this after you confirm.</p>
       <button
         className={`tap touch-manipulation ${accept ? "tap-green" : "tap-red"}`}

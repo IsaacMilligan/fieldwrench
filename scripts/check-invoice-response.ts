@@ -99,7 +99,7 @@ Module.prototype.require = function (this: NodeJS.Module, ...args: [string]) {
     onnotice: () => {},
   });
 
-  const { db, getInvoiceByToken, submitInvoiceResponse } = await import("../lib/db/queries");
+  const { db, getInvoiceByToken, listJobs, submitInvoiceResponse } = await import("../lib/db/queries");
   const { resetInvoiceResponseAction } = await import("../lib/actions");
 
   try {
@@ -213,6 +213,40 @@ Module.prototype.require = function (this: NodeJS.Module, ...args: [string]) {
     const demoAgain = await submitInvoiceResponse(demoToken, "decline");
     check("demo can answer again", demoAgain.ok ? demoAgain.response : null, "decline");
     check("demo re-answer is decline", (await answer(demoToken)).customer_response, "decline");
+
+    const paidJob = crypto.randomUUID();
+    const paidToken = crypto.randomUUID().replace(/-/g, "");
+    const openJob = crypto.randomUUID();
+    const openToken = crypto.randomUUID().replace(/-/g, "");
+    const bareJob = crypto.randomUUID();
+    await sql`INSERT INTO jobs (id, customer_id, status, shop_id, customer_name) VALUES
+      (${paidJob}, ${cust}, ${"completed"}, ${"live"}, ${"Devon Ruiz"}),
+      (${openJob}, ${cust}, ${"scheduled"}, ${"live"}, ${"Priya Nandakumar"}),
+      (${bareJob}, ${cust}, ${"scheduled"}, ${"live"}, ${"Mara Ellison"})
+    `;
+    await sql`INSERT INTO invoices (id, job_id, token, status) VALUES
+      (${crypto.randomUUID()}, ${paidJob}, ${paidToken}, ${"paid"}),
+      (${crypto.randomUUID()}, ${openJob}, ${openToken}, ${"unpaid"})
+    `;
+    const paidTry = await submitInvoiceResponse(paidToken, "accept");
+    check("paid invoice rejects a response", paidTry, { ok: false, reason: "paid" });
+    check("paid reject stores nothing", await answer(paidToken), {
+      customer_response: null,
+      customer_response_at: null,
+    });
+    await sql`UPDATE invoices SET customer_response = ${"accept"}, customer_response_at = NOW() WHERE token = ${paidToken}`;
+    const paidKept = await answer(paidToken);
+    const paidOverwrite = await submitInvoiceResponse(paidToken, "decline");
+    check("paid invoice with an answer still rejects", paidOverwrite, { ok: false, reason: "paid" });
+    check("paid answer is unchanged", await answer(paidToken), paidKept);
+
+    process.env.FW_CHECK_JWT = liveJwt;
+    const listed = await listJobs();
+    const byId = (id: string) => listed.find((row) => String(row.id) === id) as { customer_response?: string | null } | undefined;
+    check("jobs list badge matches a decline", byId(job)?.customer_response ?? null, "decline");
+    check("jobs list badge matches an accept", byId(paidJob)?.customer_response ?? null, "accept");
+    check("jobs list has no badge before an answer", byId(openJob)?.customer_response ?? null, null);
+    check("jobs list has no badge without an invoice", byId(bareJob)?.customer_response ?? null, null);
   } catch (e) {
     console.error("FAIL threw:", e instanceof Error ? e.stack || e.message : e);
     failed++;

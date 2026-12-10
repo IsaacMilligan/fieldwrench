@@ -58,7 +58,7 @@ export default async function JobsPage({
       <li key={String(j.id)}>
         <Link href={`/jobs/${j.id}`} className="panel block">
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <div className="text-lg font-bold">{String(j.customer_name)}</div>
               <div className="text-sm text-muted">
                 {vehicleLabel({
@@ -70,7 +70,9 @@ export default async function JobsPage({
               {services ? <div className="mt-1 text-sm text-amber">{services}</div> : null}
               <div className="mt-1 text-sm text-steel">{formatDateTime(j.scheduled_at as string)}</div>
             </div>
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              {j.customer_response === "accept" ? <span className="badge badge-green">Accepted</span> : null}
+              {j.customer_response === "decline" ? <span className="badge badge-amber">Declined</span> : null}
               {overdue ? <span className="badge badge-red">Overdue</span> : null}
               <StatusBadge tone={STATUS_TONE[j.status as JobStatus]}>{STATUS_LABEL[j.status as JobStatus]}</StatusBadge>
             </div>

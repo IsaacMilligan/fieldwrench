@@ -875,7 +875,7 @@ export async function listJobs() {
   const sid = await shopId();
   return sql`
     SELECT j.*, COALESCE(NULLIF(c.name, ''), NULLIF(j.customer_name, ''), 'Deleted customer') AS customer_name, COALESCE(v.year, j.vehicle_year) AS vehicle_year, COALESCE(NULLIF(v.make, ''), j.vehicle_make) AS make, COALESCE(NULLIF(v.model, ''), j.vehicle_model) AS model, v.plate,
-      i.status AS invoice_status, i.token AS invoice_token
+      i.status AS invoice_status, i.token AS invoice_token, i.customer_response
     FROM jobs j
     LEFT JOIN customers c ON c.id = j.customer_id
     LEFT JOIN vehicles v ON v.id = j.vehicle_id
@@ -1240,7 +1240,7 @@ export async function getInvoiceByToken(token: string) {
 
 export type InvoiceResponseResult =
   | { ok: true; response: InvoiceResponse; at: string }
-  | { ok: false; reason: "invalid" | "missing" | "locked" };
+  | { ok: false; reason: "invalid" | "missing" | "locked" | "paid" };
 
 /**
  * Record accept/decline once. A second submit does not overwrite:
@@ -1256,13 +1256,14 @@ export async function submitInvoiceResponse(token: string, raw: unknown): Promis
   const saved = await sql<{ customer_response: InvoiceResponse; customer_response_at: string }[]>`
     UPDATE invoices
     SET customer_response = ${response}, customer_response_at = NOW()
-    WHERE token = ${t} AND customer_response IS NULL
+    WHERE token = ${t} AND customer_response IS NULL AND status <> 'paid'
     RETURNING customer_response, customer_response_at
   `;
   const row = saved[0];
   if (row) return { ok: true, response: row.customer_response, at: String(row.customer_response_at) };
-  const [exists] = await sql<{ n: number }[]>`SELECT 1 AS n FROM invoices WHERE token = ${t}`;
-  if (!exists) return { ok: false, reason: "missing" };
+  const [existing] = await sql<{ status: string }[]>`SELECT status FROM invoices WHERE token = ${t}`;
+  if (!existing) return { ok: false, reason: "missing" };
+  if (existing.status === "paid") return { ok: false, reason: "paid" };
   return { ok: false, reason: "locked" };
 }
 

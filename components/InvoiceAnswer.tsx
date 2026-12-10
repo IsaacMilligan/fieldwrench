@@ -1,8 +1,16 @@
 import { formatDateTime } from "@/lib/format";
+import { ResetAnswer } from "@/components/ResetAnswer";
 
 export function invoiceAnswerLabel(response: string | null | undefined): "ACCEPTED" | "DECLINED" | null {
   if (response === "accept") return "ACCEPTED";
   if (response === "decline") return "DECLINED";
+  return null;
+}
+
+/** Customer status line: "Accepted Dec 9, 3:42 PM". */
+export function answerStatusLine(response: string | null | undefined, at: string | null | undefined): string | null {
+  if (response === "accept") return `Accepted ${formatDateTime(at)}`;
+  if (response === "decline") return `Declined ${formatDateTime(at)}`;
   return null;
 }
 
@@ -46,14 +54,7 @@ export function InvoiceAnswer({
   return (
     <div className="mt-4">
       <InvoiceAnswerBanner response={response} at={at} />
-      <form action="/api/shop" method="post" className="mt-3">
-        <input type="hidden" name="_op" value="reset_invoice_response" />
-        <input type="hidden" name="job_id" value={jobId} />
-        <button className="tap tap-ghost" type="submit">
-          Reset answer
-        </button>
-      </form>
-      <p className="mt-2 text-xs text-muted">Clears the answer so the customer can choose again.</p>
+      <ResetAnswer jobId={jobId} />
     </div>
   );
 }
