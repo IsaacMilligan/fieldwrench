@@ -241,6 +241,10 @@ Module.prototype.require = function (this: NodeJS.Module, ...args: [string]) {
     check("paid answer is unchanged", await answer(paidToken), paidKept);
 
     process.env.FW_CHECK_JWT = liveJwt;
+    const paidReset = new FormData();
+    paidReset.set("job_id", paidJob);
+    await resetInvoiceResponseAction(paidReset);
+    check("reset on a paid invoice is rejected", await answer(paidToken), paidKept);
     const listed = await listJobs();
     const byId = (id: string) => listed.find((row) => String(row.id) === id) as { customer_response?: string | null } | undefined;
     check("jobs list badge matches a decline", byId(job)?.customer_response ?? null, "decline");

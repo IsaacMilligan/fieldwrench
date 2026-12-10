@@ -80,8 +80,13 @@ export default async function JobDetailPage({
         </div>
         <StatusBadge tone={STATUS_TONE[job.status]}>{STATUS_LABEL[job.status]}</StatusBadge>
       </div>
-      {invoice ? (
-        <InvoiceAnswer jobId={job.id} response={invoice.customer_response} at={invoice.customer_response_at} />
+      {invoice && (invoice.customer_response === "accept" || invoice.customer_response === "decline") ? (
+        <InvoiceAnswer
+          jobId={job.id}
+          response={invoice.customer_response}
+          at={invoice.customer_response_at}
+          paid={invoice.status === "paid"}
+        />
       ) : null}
       <div className="mt-2 text-muted">
         {vehicle?.id ? (

@@ -32,29 +32,24 @@ export function InvoiceAnswerBanner({
   );
 }
 
-/** Shop view: the customer's answer, and a reset that lets them answer again. */
+/** Shop view: the customer's answer. Reset stays hidden once the invoice is paid. */
 export function InvoiceAnswer({
   jobId,
   response,
   at,
+  paid = false,
 }: {
   jobId: string;
   response: string | null | undefined;
   at: string | null | undefined;
+  paid?: boolean;
 }) {
   const label = invoiceAnswerLabel(response);
-  if (!label) {
-    return (
-      <div className="panel mt-4">
-        <div className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-muted">Customer answer</div>
-        <p className="mt-2 text-sm text-muted">No answer yet.</p>
-      </div>
-    );
-  }
+  if (!label) return null;
   return (
     <div className="mt-4">
       <InvoiceAnswerBanner response={response} at={at} />
-      <ResetAnswer jobId={jobId} />
+      {paid ? null : <ResetAnswer jobId={jobId} />}
     </div>
   );
 }

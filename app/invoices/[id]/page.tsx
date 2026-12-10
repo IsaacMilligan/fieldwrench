@@ -43,6 +43,7 @@ export default async function InvoicePage({
         jobId={id}
         response={invoice.customer_response}
         at={invoice.customer_response_at}
+        paid={paid}
       />
       <div className="mt-4">
         <InvoiceSheet bundle={bundle} invoice={invoice} />
