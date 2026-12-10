@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { Shell } from "@/components/Shell";
+import { ShareInvoiceLink } from "@/components/ShareInvoiceLink";
 import { ProfitPanel } from "@/components/ProfitPanel";
 import { StatusBadge } from "@/components/Mark";
 import { requireSession } from "@/lib/auth";
@@ -65,6 +67,11 @@ export default async function JobDetailPage({
   );
   const itemsTotal = parts.reduce((s, p) => s + partCustomerCents(p), 0);
   const discountTotal = Math.round(Number(profit.discountTotal) || 0);
+  const h = await headers();
+  const host = h.get("x-forwarded-host") || h.get("host") || "localhost:3000";
+  const proto = h.get("x-forwarded-proto") || "http";
+  const shareUrl = invoice?.token ? `${proto}://${host}/i/${invoice.token}` : "";
+  const shareTitle = `Invoice for ${customer?.name || "customer"}`;
 
   return (
     <Shell title="Job">
@@ -77,19 +84,24 @@ export default async function JobDetailPage({
           ) : (
             <div className="text-lg font-bold">{customer?.name || "Deleted customer"}</div>
           )}
-          <div className="text-muted">
-            {vehicle?.id ? (
-              <Link href={`/vehicles/${vehicle.id}`}>
-                {vehicleLabel(vehicle)} {vehicle.plate ? `· ${vehicle.plate}` : ""}
-              </Link>
-            ) : (
-              <span>
-                {vehicleLabel(vehicle ?? {})} {vehicle?.plate ? `· ${vehicle.plate}` : ""}
-              </span>
-            )}
-          </div>
         </div>
         <StatusBadge tone={STATUS_TONE[job.status]}>{STATUS_LABEL[job.status]}</StatusBadge>
+      </div>
+      {shareUrl ? (
+        <div className="mt-3">
+          <ShareInvoiceLink url={shareUrl} title={shareTitle} />
+        </div>
+      ) : null}
+      <div className="mt-2 text-muted">
+        {vehicle?.id ? (
+          <Link href={`/vehicles/${vehicle.id}`}>
+            {vehicleLabel(vehicle)} {vehicle.plate ? `· ${vehicle.plate}` : ""}
+          </Link>
+        ) : (
+          <span>
+            {vehicleLabel(vehicle ?? {})} {vehicle?.plate ? `· ${vehicle.plate}` : ""}
+          </span>
+        )}
       </div>
       {q.oil === "need" ? (
         <p className="mt-3 text-sm font-bold text-amber">Save the oil spec below to bill quarts from the jug.</p>

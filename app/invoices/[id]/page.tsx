@@ -8,6 +8,7 @@ import { formatDate, money } from "@/lib/format";
 import { PAY_METHODS, PAY_LABEL, payMethodLabel } from "@/lib/status";
 import { InvoiceSheet } from "@/components/InvoiceSheet";
 import { InvoiceAnswer } from "@/components/InvoiceAnswer";
+import { ShareInvoiceLink } from "@/components/ShareInvoiceLink";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function InvoicePage({
   const host = h.get("x-forwarded-host") || h.get("host") || "localhost:3000";
   const proto = h.get("x-forwarded-proto") || "http";
   const share = `${proto}://${host}/i/${invoice.token}`;
+  const shareTitle = `Invoice for ${bundle.customer?.name || "customer"}`;
   const paid = invoice.status === "paid";
 
   return (
@@ -39,6 +41,7 @@ export default async function InvoicePage({
           </div>
         ) : null}
       </div>
+      {invoice.token ? <ShareInvoiceLink url={share} title={shareTitle} /> : null}
       <InvoiceAnswer
         jobId={id}
         response={invoice.customer_response}
