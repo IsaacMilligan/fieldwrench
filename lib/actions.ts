@@ -1123,6 +1123,24 @@ export async function markInvoiceUnpaidAction(form: FormData) {
   revalidatePath(`/invoices/${jobId}`);
 }
 
+export async function resetInvoiceResponseAction(form: FormData) {
+  const s = await requireSession();
+  const jobId = str(form, "job_id");
+  if (!jobId) return;
+  const sql = await db();
+  const rows = await sql<{ token: string }[]>`
+    UPDATE invoices AS i
+    SET customer_response = NULL, customer_response_at = NULL
+    FROM jobs AS j
+    WHERE i.job_id = j.id AND j.id = ${jobId} AND j.shop_id = ${s.shopId}
+    RETURNING i.token
+  `;
+  revalidatePath(`/jobs/${jobId}`);
+  revalidatePath(`/invoices/${jobId}`);
+  const token = rows[0]?.token;
+  if (token) revalidatePath(`/i/${token}`);
+}
+
 export async function openInvoiceAction(form: FormData) {
   await requireSession();
   const jobId = str(form, "job_id");

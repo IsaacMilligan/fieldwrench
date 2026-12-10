@@ -319,6 +319,9 @@ export function ensureReady(): Promise<void> {
         await sql.unsafe(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS square_kind TEXT NOT NULL DEFAULT ''`);
         await sql.unsafe(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS square_version INTEGER NOT NULL DEFAULT 0`);
         await sql.unsafe(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS square_error TEXT NOT NULL DEFAULT ''`);
+        // Customer accept/decline on the public share link. Nullable, no default, no backfill.
+        await sql.unsafe(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS customer_response TEXT`);
+        await sql.unsafe(`ALTER TABLE invoices ADD COLUMN IF NOT EXISTS customer_response_at TIMESTAMPTZ`);
         await sql.unsafe(`
           CREATE TABLE IF NOT EXISTS bookable_services (
             shop_id TEXT NOT NULL DEFAULT 'live',

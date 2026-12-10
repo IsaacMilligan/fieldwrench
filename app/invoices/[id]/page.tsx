@@ -7,6 +7,7 @@ import { ensureInvoice, getJobBundle } from "@/lib/db/queries";
 import { formatDate, money } from "@/lib/format";
 import { PAY_METHODS, PAY_LABEL, payMethodLabel } from "@/lib/status";
 import { InvoiceSheet } from "@/components/InvoiceSheet";
+import { InvoiceAnswer } from "@/components/InvoiceAnswer";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,14 @@ export default async function InvoicePage({
           </div>
         ) : null}
       </div>
-      <InvoiceSheet bundle={bundle} invoice={invoice} />
+      <InvoiceAnswer
+        jobId={id}
+        response={invoice.customer_response}
+        at={invoice.customer_response_at}
+      />
+      <div className="mt-4">
+        <InvoiceSheet bundle={bundle} invoice={invoice} />
+      </div>
       <div className="mt-6 panel">
         <div className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-muted">Share link</div>
         <p className="mt-2 break-all font-mono text-sm text-amber">{share}</p>

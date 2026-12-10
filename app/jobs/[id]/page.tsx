@@ -18,6 +18,7 @@ import { JobPhotoGrid } from "../JobPhotoGrid";
 import { AddressField } from "@/components/AddressField";
 import { isElectricEngine } from "@/lib/vpic";
 import { photoCountSummary } from "@/lib/photo-kind";
+import { InvoiceAnswer } from "@/components/InvoiceAnswer";
 
 export const dynamic = "force-dynamic";
 
@@ -156,6 +157,9 @@ export default async function JobDetailPage({
       <div className="mt-6">
         <ProfitPanel p={profit} />
       </div>
+      {invoice ? (
+        <InvoiceAnswer jobId={job.id} response={invoice.customer_response} at={invoice.customer_response_at} />
+      ) : null}
       <form action="/api/shop" method="post" className="mt-4">
             <input type="hidden" name="_op" value="open_invoice" />
         <input type="hidden" name="job_id" value={job.id} />

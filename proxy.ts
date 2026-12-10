@@ -6,6 +6,7 @@ const PUBLIC = [
   /^\/login$/,
   /^\/book$/,
   /^\/i\//,
+  /^\/api\/i\//,
   /^\/api\/book/,
   /^\/api\/places/,
   /^\/api\/vpic/,
