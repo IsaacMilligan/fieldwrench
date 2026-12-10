@@ -87,11 +87,11 @@ export default async function JobDetailPage({
         </div>
         <StatusBadge tone={STATUS_TONE[job.status]}>{STATUS_LABEL[job.status]}</StatusBadge>
       </div>
-      {shareUrl ? (
+      {shareUrl && (
         <div className="mt-3">
           <ShareInvoiceLink url={shareUrl} title={shareTitle} />
         </div>
-      ) : null}
+      )}
       <div className="mt-2 text-muted">
         {vehicle?.id ? (
           <Link href={`/vehicles/${vehicle.id}`}>
