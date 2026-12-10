@@ -21,6 +21,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ token: str
   if (!result.ok && result.reason === "missing") {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
+  if (!result.ok && result.reason === "paid") {
+    return NextResponse.json({ error: "Paid." }, { status: 409 });
+  }
   const url = new URL(`/i/${encodeURIComponent(token)}`, req.nextUrl.origin);
   return NextResponse.redirect(url, 303);
 }

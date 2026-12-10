@@ -77,19 +77,27 @@ export default async function JobDetailPage({
           ) : (
             <div className="text-lg font-bold">{customer?.name || "Deleted customer"}</div>
           )}
-          <div className="text-muted">
-            {vehicle?.id ? (
-              <Link href={`/vehicles/${vehicle.id}`}>
-                {vehicleLabel(vehicle)} {vehicle.plate ? `· ${vehicle.plate}` : ""}
-              </Link>
-            ) : (
-              <span>
-                {vehicleLabel(vehicle ?? {})} {vehicle?.plate ? `· ${vehicle.plate}` : ""}
-              </span>
-            )}
-          </div>
         </div>
         <StatusBadge tone={STATUS_TONE[job.status]}>{STATUS_LABEL[job.status]}</StatusBadge>
+      </div>
+      {invoice && (invoice.customer_response === "accept" || invoice.customer_response === "decline") ? (
+        <InvoiceAnswer
+          jobId={job.id}
+          response={invoice.customer_response}
+          at={invoice.customer_response_at}
+          paid={invoice.status === "paid"}
+        />
+      ) : null}
+      <div className="mt-2 text-muted">
+        {vehicle?.id ? (
+          <Link href={`/vehicles/${vehicle.id}`}>
+            {vehicleLabel(vehicle)} {vehicle.plate ? `· ${vehicle.plate}` : ""}
+          </Link>
+        ) : (
+          <span>
+            {vehicleLabel(vehicle ?? {})} {vehicle?.plate ? `· ${vehicle.plate}` : ""}
+          </span>
+        )}
       </div>
       {q.oil === "need" ? (
         <p className="mt-3 text-sm font-bold text-amber">Save the oil spec below to bill quarts from the jug.</p>
@@ -157,9 +165,6 @@ export default async function JobDetailPage({
       <div className="mt-6">
         <ProfitPanel p={profit} />
       </div>
-      {invoice ? (
-        <InvoiceAnswer jobId={job.id} response={invoice.customer_response} at={invoice.customer_response_at} />
-      ) : null}
       <form action="/api/shop" method="post" className="mt-4">
             <input type="hidden" name="_op" value="open_invoice" />
         <input type="hidden" name="job_id" value={job.id} />

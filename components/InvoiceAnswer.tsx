@@ -1,8 +1,16 @@
 import { formatDateTime } from "@/lib/format";
+import { ResetAnswer } from "@/components/ResetAnswer";
 
 export function invoiceAnswerLabel(response: string | null | undefined): "ACCEPTED" | "DECLINED" | null {
   if (response === "accept") return "ACCEPTED";
   if (response === "decline") return "DECLINED";
+  return null;
+}
+
+/** Customer status line: "Accepted Dec 9, 3:42 PM". */
+export function answerStatusLine(response: string | null | undefined, at: string | null | undefined): string | null {
+  if (response === "accept") return `Accepted ${formatDateTime(at)}`;
+  if (response === "decline") return `Declined ${formatDateTime(at)}`;
   return null;
 }
 
@@ -24,36 +32,24 @@ export function InvoiceAnswerBanner({
   );
 }
 
-/** Shop view: the customer's answer, and a reset that lets them answer again. */
+/** Shop view: the customer's answer. Reset stays hidden once the invoice is paid. */
 export function InvoiceAnswer({
   jobId,
   response,
   at,
+  paid = false,
 }: {
   jobId: string;
   response: string | null | undefined;
   at: string | null | undefined;
+  paid?: boolean;
 }) {
   const label = invoiceAnswerLabel(response);
-  if (!label) {
-    return (
-      <div className="panel mt-4">
-        <div className="text-[12px] font-extrabold uppercase tracking-[0.16em] text-muted">Customer answer</div>
-        <p className="mt-2 text-sm text-muted">No answer yet.</p>
-      </div>
-    );
-  }
+  if (!label) return null;
   return (
     <div className="mt-4">
       <InvoiceAnswerBanner response={response} at={at} />
-      <form action="/api/shop" method="post" className="mt-3">
-        <input type="hidden" name="_op" value="reset_invoice_response" />
-        <input type="hidden" name="job_id" value={jobId} />
-        <button className="tap tap-ghost" type="submit">
-          Reset answer
-        </button>
-      </form>
-      <p className="mt-2 text-xs text-muted">Clears the answer so the customer can choose again.</p>
+      {paid ? null : <ResetAnswer jobId={jobId} />}
     </div>
   );
 }

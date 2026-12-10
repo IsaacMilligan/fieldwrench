@@ -1132,7 +1132,7 @@ export async function resetInvoiceResponseAction(form: FormData) {
     UPDATE invoices AS i
     SET customer_response = NULL, customer_response_at = NULL
     FROM jobs AS j
-    WHERE i.job_id = j.id AND j.id = ${jobId} AND j.shop_id = ${s.shopId}
+    WHERE i.job_id = j.id AND j.id = ${jobId} AND j.shop_id = ${s.shopId} AND i.status <> 'paid'
     RETURNING i.token
   `;
   revalidatePath(`/jobs/${jobId}`);
